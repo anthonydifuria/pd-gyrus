@@ -69,20 +69,8 @@ function(gyrus_configure_external target output_name)
     endif()
 endfunction()
 
-# gyrus.conv~: convolution with one kernel
+# gyrus.conv~: convolution with one kernel, from a WAV file or from a live signal
 add_library(gyrus_conv MODULE
     gyrus_conv.cpp
 )
 gyrus_configure_external(gyrus_conv "gyrus.conv~")
-
-# gyrus.conv2~: convolution with two kernels in series, computed inside one FFT
-add_library(gyrus_conv2 MODULE
-    gyrus_conv2.cpp
-)
-gyrus_configure_external(gyrus_conv2 "gyrus.conv2~")
-
-# gyrus.cnet~: network of five convolutions with feedback, computed in the frequency domain
-add_library(gyrus_cnet MODULE
-    gyrus_cnet.cpp
-)
-gyrus_configure_external(gyrus_cnet "gyrus.cnet~")

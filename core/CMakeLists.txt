@@ -1,8 +1,7 @@
 add_library(gyrus_core STATIC
     src/version.cpp
     src/convolution/OverlapAddConvolutionEngine.cpp
-    src/convolution/CascadeConvolutionEngine.cpp
-    src/convolution/NetworkConvolutionEngine.cpp
+    src/convolution/LiveKernelConvolutionEngine.cpp
     src/fft/KissFFTWrapper.cpp
     src/io/WavReader.cpp
     src/kernel/KernelUtils.cpp

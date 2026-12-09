@@ -15,7 +15,7 @@ This document tracks the development of the Gyrus project.
 
 ### Setup e infrastruttura
 - ✅ Configurare CMake base
-- ✅ Setup GitHub Actions CI (build Linux + macOS + Windows)
+- ✅ Setup GitHub Actions CI (build Linux + macOS + Windows) - suspended for now, parked in `delete/`
 - ✅ Integrare framework di testing (Catch2)
 - ✅ Configurare linting e formattazione codice (clang-format)
 - ✅ Creare template per issue e pull request
@@ -43,8 +43,8 @@ This document tracks the development of the Gyrus project.
 - ✅ Scaricare header Pure Data via FetchContent
 - ✅ Implementare external base `gyrus.conv~` (passthrough audio)
 - ✅ Integrare ConvolutionEngine nell'external (built-in reverb-like kernel of 1 s; the engine follows the Pd block size and sample rate)
-- ⬜ Aggiungere gestione caricamento kernel da file (Fixed Mode)
-- ⬜ Aggiungere gestione kernel in tempo reale (Live Mode)
+- ✅ Kernel from a WAV file (Fixed Mode): a bang opens a file dialog, the first channel is read and resampled; the built-in kernel is used until a file is chosen
+- ✅ Live kernel, rolling window (message `stream`, kernel signal at the second inlet, `LiveKernelConvolutionEngine`); accumulation and block update modes are still to do
 
 ### Test DSP
 - ✅ Test Version string
@@ -54,7 +54,8 @@ This document tracks the development of the Gyrus project.
 - ✅ Test identità (convoluzione con impulso)
 - ✅ Test ritardo (convoluzione con delay)
 - ✅ Test precisione numerica (engine vs direct convolution, many kernel and block sizes)
-- ⬜ Test caricamento kernel da file
+- ✅ Test caricamento kernel da file (WAV reader and resampler tests)
+- ✅ Test live kernel engine (against a direct computation; checked in Pd 0.54 against numpy)
 
 ### Documentazione
 - ⬜ README.md completo (installazione, uso base)
@@ -66,7 +67,7 @@ This document tracks the development of the Gyrus project.
 - [ ] `gyrus.conv~` compila senza errori su Linux e macOS
 - [ ] Convoluzione in tempo reale funziona correttamente
 - [ ] Tutti i test DSP passano
-- [ ] CI verde su ogni push
+- [ ] CI verde su ogni push (the automatic CI is suspended for now: workflow parked in `delete/`)
 - [ ] Documentazione base completa
 
 ---

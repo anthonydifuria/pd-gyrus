@@ -49,7 +49,7 @@ The kernel is loaded once from a file (WAV, AIFF) and remains unchanged during p
 ### Implementation Status
 
 ✅ Supported by the core engine (`OverlapAddConvolutionEngine`).
-⬜ Loading kernels from files in the Pure Data external is still to do: `gyrus.conv~` currently uses a built-in kernel.
+✅ In the Pure Data external (`gyrus.conv~`, file mode): a bang opens a file dialog to choose a WAV file; the built-in kernel is used until one is chosen.
 
 ---
 
@@ -144,7 +144,7 @@ Time: t0        t1        t2        t3
 
 ### Implementation Status
 
-⬜ Planned for v0.2.0 (Rolling Window Mode)
+✅ Rolling Window Mode: `LiveKernelConvolutionEngine` in the core, and `stream` mode of `gyrus.conv~` (kernel signal at the second inlet). Implemented in the simplest way: no crossfade, the kernel changes at every block, and the partitions are the blocks of the kernel stream, so the spectrum of each block is computed once and reused for as long as it stays in the window.
 ⬜ Planned for v0.3.0 (Accumulation Mode)
 ⬜ Planned for v0.4.0 (Block Update Mode)
 
@@ -233,6 +233,8 @@ class LivePartitionStrategy { ... };
 - More CPU usage
 
 **Decision:** Option C (crossfade) for v0.2.0, then optimize with Option B in v0.3.0
+
+**What was built first:** the rolling window of `LiveKernelConvolutionEngine` needs none of the three. Its partitions are the blocks of the kernel stream, so a change of the kernel is just a new block entering the window and the oldest one leaving it: no partition is recomputed (each block is transformed once) and no crossfade is used. Crossfading remains an option for the other live modes.
 
 ---
 

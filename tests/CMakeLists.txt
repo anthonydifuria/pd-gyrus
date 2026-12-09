@@ -7,8 +7,7 @@ add_executable(gyrus_tests
     test_convolution_engine.cpp
     test_convolution_accuracy.cpp
     test_convolution_contract.cpp
-    test_cascade_convolution.cpp
-    test_network_convolution.cpp
+    test_live_kernel_convolution.cpp
     test_wav_reader.cpp
     test_resampler.cpp
 )

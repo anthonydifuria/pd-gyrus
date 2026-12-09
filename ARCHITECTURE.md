@@ -30,12 +30,16 @@ pd-gyrus/
 │   │       ├── version.h      # Version information interface
 │   │       ├── convolution/
 │   │       │   ├── ConvolutionEngine.h            # Abstract convolution engine interface
-│   │       │   └── OverlapAddConvolutionEngine.h  # Partitioned FFT convolution (frequency-domain delay line)
+│   │       │   ├── OverlapAddConvolutionEngine.h  # Partitioned FFT convolution (frequency-domain delay line)
+│   │       │   └── LiveKernelConvolutionEngine.h  # Same, with the kernel taken from a live audio stream
 │   │       ├── fft/
 │   │       │   ├── FFTWrapper.h           # Abstract FFT interface
 │   │       │   └── KissFFTWrapper.h       # KissFFT implementation wrapper
+│   │       ├── io/
+│   │       │   └── WavReader.h            # WAV file reader (first channel as floats)
 │   │       ├── kernel/
-│   │       │   └── KernelUtils.h          # Kernel helpers (default reverb kernel, normalization)
+│   │       │   ├── KernelUtils.h          # Kernel helpers (default reverb kernel, normalization)
+│   │       │   └── Resampler.h            # Sample rate conversion of a kernel
 │   │       └── partitioning/
 │   │           ├── PartitionConfig.h      # Configuration for partition planning
 │   │           ├── PartitionPlan.h        # Partition plan data structure
@@ -44,11 +48,15 @@ pd-gyrus/
 │   └── src/
 │       ├── version.cpp        # Version implementation
 │       ├── convolution/
-│       │   └── OverlapAddConvolutionEngine.cpp  # Convolution engine implementation
+│       │   ├── OverlapAddConvolutionEngine.cpp  # Convolution engine implementation
+│       │   └── LiveKernelConvolutionEngine.cpp  # Live kernel convolution engine implementation
 │       ├── fft/
 │       │   └── KissFFTWrapper.cpp         # KissFFT implementation
+│       ├── io/
+│       │   └── WavReader.cpp              # WAV reader implementation
 │       ├── kernel/
-│       │   └── KernelUtils.cpp            # Kernel helper implementations
+│       │   ├── KernelUtils.cpp            # Kernel helper implementations
+│       │   └── Resampler.cpp              # Resampler implementation
 │       └── partitioning/
 │           ├── PartitionPlan.cpp          # PartitionPlan validation
 │           └── UniformPartitioning.cpp    # Uniform partitioning implementation
@@ -59,7 +67,7 @@ pd-gyrus/
 │       └── gyrus_conv.cpp     # Pure Data external gyrus.conv~
 │
 ├── examples/                  # Ready-to-open Pure Data patches
-│   └── test_gyrus_conv.pd     # Beep through gyrus.conv~ (default kernel)
+│   └── test_gyrus_conv.pd     # Beep through gyrus.conv~ (default kernel, file dialog, live kernel)
 │
 ├── tests/                     # DSP test suite
 │   ├── CMakeLists.txt         # Test build configuration
@@ -71,7 +79,13 @@ pd-gyrus/
 │   ├── test_uniform_partitioning.cpp # UniformPartitioning tests
 │   ├── test_convolution_engine.cpp   # Basic convolution engine tests
 │   ├── test_convolution_accuracy.cpp # Engine vs direct convolution, odd block sizes
-│   └── test_convolution_contract.cpp # Error handling, in-place use, reset, re-initialization
+│   ├── test_convolution_contract.cpp # Error handling, in-place use, reset, re-initialization
+│   ├── test_live_kernel_convolution.cpp # Live kernel engine vs direct computation, contract
+│   ├── test_wav_reader.cpp    # WAV reader tests
+│   └── test_resampler.cpp     # Resampler tests
+│
+├── delete/                    # Parked code (gyrus.conv2~, gyrus.cnet~, their engines, tests and
+│                              # examples) - not built; to be removed or brought back later
 │
 ├── docs/                      # Technical documentation
 │   ├── algorithms/            # DSP algorithm explanations
@@ -118,6 +132,11 @@ The **heart of Gyrus**. Contains all DSP algorithms, completely independent from
 #### Convolution Layer (`core/include/gyrus/convolution/`)
 - **`ConvolutionEngine.h`** - Abstract interface: `initialize()`, `process()`, `reset()`
 - **`OverlapAddConvolutionEngine.h/.cpp`** - Uniformly partitioned FFT convolution with a frequency-domain delay line: one forward and one inverse FFT per block, no allocation in `process()`, any block size, in-place use allowed. See `docs/algorithms/convolution_engine.md`.
+- **`LiveKernelConvolutionEngine.h/.cpp`** - The same convolution with a kernel that arrives as a second audio stream: the kernel is always the last `windowBlocks` blocks of that stream (rolling window). Both streams are transformed once per block (three FFTs per block in all), no added latency, no allocation in `process()`. It is not a `ConvolutionEngine` because `process()` takes two inputs.
+
+#### I/O and Kernel Utilities
+- **`io/WavReader.h/.cpp`** - Reads a WAV file (PCM 8/16/24/32 bit, float 32/64 bit, any number of channels, first channel returned), with a limit on its length.
+- **`kernel/Resampler.h/.cpp`** - Converts a kernel to the sample rate of the patch.
 
 #### Kernel Utilities (`core/include/gyrus/kernel/`)
 - **`KernelUtils.h/.cpp`** - Kernel generators and normalization. `makeDefaultKernel(sampleRate)` builds the default kernel of `gyrus.conv~`: a synthetic reverb tail (decaying white noise, 1 s long, falling by 60 dB in 0.8 s) with unit energy, so broadband signals keep their loudness. Its duration in seconds is the same at every sample rate and never below 0.5 s. The file also has an exponential decay kernel, L1 normalization (the output can never be louder than the input) and L2 normalization (unit energy).
@@ -135,7 +154,10 @@ Host integration layer that wraps the core library for use in audio environments
 - **`gyrus_conv.cpp`** - Pure Data external `gyrus.conv~`
 - Downloads Pure Data headers via FetchContent (no local Pd installation required)
 - Cross-platform: generates `.pd_linux`, `.pd_darwin`, `.dll`
-- Convolves its input with the built-in kernel `gyrus::makeDefaultKernel()`: a reverb tail of 1 s at the sample rate of the patch, with unit energy. The output has about the level of the input, so a loud input can clip. Loading kernels from files is still to do.
+- Two inlets (signal to convolve, live kernel) and one signal outlet; creation argument `[window_ms]` (default 1000)
+- **File mode** (default) uses `OverlapAddConvolutionEngine`. The kernel starts as the built-in `gyrus::makeDefaultKernel()` (a reverb tail of 1 s at the sample rate of the patch, with unit energy, so the output has about the level of the input). A `bang` opens a file dialog (`pdtk_openpanel`, answering with the `callback` message); the first channel of the WAV file is read with `gyrus::readWavFile` (at most 10 s) and resampled with `gyrus::resampleKernel`.
+- **Stream mode** (message `stream`) uses `LiveKernelConvolutionEngine`: the kernel is the last `window_ms` of the signal at the second inlet. Message `file` goes back to file mode.
+- Changing mode or file rebuilds the engine in the main thread (Pd runs messages and the audio callback in the same scheduler thread); if that fails, the previous setup is restored
 - Re-initializes the engine in its `dsp` method, so it follows the block size and the sample rate of the patch (the kernel is built for that sample rate and reported in the Pd window)
 - The audio callback never throws: if the engine is not ready it passes the signal through
 - The C++ state lives in a heap-allocated struct, not in the Pd object (Pd does not run constructors)
@@ -153,6 +175,9 @@ Automated verification of DSP correctness using **Catch2** framework.
 - `test_convolution_engine.cpp` - Basic engine behaviour (identity, delay, gain, reset)
 - `test_convolution_accuracy.cpp` - Engine output against a direct double-precision convolution for many kernel and block sizes (including block sizes that are not a power of two)
 - `test_convolution_contract.cpp` - Error handling, in-place processing, reset and re-initialization
+- `test_live_kernel_convolution.cpp` - Live kernel engine against a direct double-precision computation (several block sizes and windows), a constant kernel stream against a fixed kernel, error handling, in-place processing, reset, non-finite input
+- `test_wav_reader.cpp` - WAV formats, truncation and malformed files
+- `test_resampler.cpp` - Kernel resampling
 
 **Future tests will cover:**
 - Kernel loading and manipulation
@@ -175,12 +200,7 @@ Development utilities to maintain code quality.
 - Builds test executable `gyrus_tests`
 - Generates platform-specific externals
 
-**CI/CD** (`.github/workflows/ci.yml`):
-- Runs on every push to `main` or pull request
-- Checks code formatting (clang-format)
-- Builds on Linux, macOS, Windows
-- Runs all tests
-- Uploads compiled externals as GitHub Actions artifacts
+**CI/CD:** the automatic workflow (build on Linux, macOS and Windows, clang-format check, tests, compiled externals as artifacts) is suspended for now: it was moved to `delete/` and can be put back in `.github/workflows/` when the release process is set up again.
 
 ## Future Structure
 

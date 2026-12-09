@@ -1,8 +1,12 @@
-# ---------- Build ----------
+# ---------- Build (any local build folder, whatever its name) ----------
 build/
-build-*/
-out/
+build*/
+Build/
+Build*/
+*-build/
+*_build/
 cmake-build-*/
+out/
 install/
 dist/
 bin/
@@ -23,7 +27,7 @@ Testing/
 !cmake/*.cmake
 !CMakeLists.txt
 
-# ---------- Compiled / object files ----------
+# ---------- Compiled objects ----------
 *.o
 *.obj
 *.a
@@ -41,7 +45,7 @@ Testing/
 *.gch
 *.pch
 
-# ---------- External Pure Data / PlugData ----------
+# ---------- Pure Data / PlugData externals (compiled locally) ----------
 *.pd_linux
 *.pd_darwin
 *.l_i386
