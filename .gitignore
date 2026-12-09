@@ -1,0 +1,102 @@
+# ---------- Build ----------
+build/
+build-*/
+out/
+cmake-build-*/
+install/
+dist/
+bin/
+lib/
+
+# ---------- CMake ----------
+CMakeCache.txt
+CMakeFiles/
+CMakeUserPresets.json
+cmake_install.cmake
+CTestTestfile.cmake
+Makefile
+compile_commands.json
+.cache/
+_deps/
+Testing/
+*.cmake
+!cmake/*.cmake
+!CMakeLists.txt
+
+# ---------- Compiled / object files ----------
+*.o
+*.obj
+*.a
+*.la
+*.lo
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.gch
+*.pch
+
+# ---------- External Pure Data / PlugData ----------
+*.pd_linux
+*.pd_darwin
+*.l_i386
+*.l_amd64
+*.l_arm64
+*.d_fat
+*.d_arm64
+*.d_amd64
+*.m_i386
+*.m_amd64
+*.m_arm64
+
+# ---------- Deken / packages ----------
+*.dek
+*.zip
+*.tar.gz
+*.tgz
+*.dmg
+*.pkg
+
+# ---------- macOS ----------
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+*.dSYM/
+xcuserdata/
+*.xcworkspace
+!default.xcworkspace
+
+# ---------- Linux ----------
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+.nfs*
+
+# ---------- IDE / Editor ----------
+.vscode/
+.idea/
+.vs/
+*.swp
+*.swo
+*.sublime-workspace
+*.user
+
+# ---------- Test audio (heavy files) ----------
+tests/assets/*.wav
+tests/assets/*.aiff
+tests/assets/*.aif
+!tests/assets/.gitkeep
+
+# ---------- Logs / temporary files ----------
+*.log
+*.tmp
+*.bak
